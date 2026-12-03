@@ -135,6 +135,25 @@ Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json
 Then ask, for example: *"Load /path/to/my_fec.txt and check entries booked in the last 3 days before year end."*
 Set `AUDIT_COPILOT_LEDGER` to start on your own ledger instead of the bundled sample.
 
+## Delegate an audit from another agent (A2A server)
+
+MCP lets a client's LLM call our **tools**. [A2A](https://a2a-protocol.org) lets another **agent** hand
+us a whole task: our LangGraph agent plans, runs the tests and returns the report as an artifact.
+
+- Agent Card at `/.well-known/agent-card.json` (skill `fec_journal_entry_testing`)
+- JSON-RPC `message/send` creates a task: `working` → `completed` (report as a `DataPart`) or `failed`
+  if the LLM is down
+- `a2a_server.py` only bridges the protocol to `AuditAgent`; no audit logic is duplicated
+
+```bash
+pip install -e ".[a2a]"
+audit-copilot-a2a                      # http://localhost:9999
+curl -s localhost:9999/.well-known/agent-card.json
+curl -s localhost:9999/ -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":"1","method":"message/send",
+  "params":{"message":{"role":"user","messageId":"m1","kind":"message",
+  "parts":[{"kind":"text","text":"Entries booked in the last 3 days before year end?"}]}}}'
+```
+
 ## Evaluation
 
 ```bash

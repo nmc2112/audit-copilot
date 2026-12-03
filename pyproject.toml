@@ -17,10 +17,12 @@ dependencies = [
 
 [project.optional-dependencies]
 mcp = ["mcp>=1.9,<2"]
-dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "pandas-stubs", "types-PyYAML", "mcp>=1.9,<2"]
+a2a = ["a2a-sdk[http-server]>=0.3,<0.4"]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "pandas-stubs", "types-PyYAML", "mcp>=1.9,<2", "a2a-sdk[http-server]>=0.3,<0.4"]
 
 [project.scripts]
 audit-copilot-mcp = "audit_copilot.mcp_server:main"
+audit-copilot-a2a = "audit_copilot.a2a_server:main"
 
 [build-system]
 requires = ["setuptools>=69"]
