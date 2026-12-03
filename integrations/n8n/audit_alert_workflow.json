@@ -1,0 +1,183 @@
+{
+  "name": "Audit Copilot – alerte hebdomadaire",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Lancer à la main",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "2",
+      "name": "Chaque lundi 8h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3",
+      "name": "Question d'audit",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "q",
+              "name": "question",
+              "type": "string",
+              "value": "Quels sont les risques de cut-off, les écritures du week-end et les doublons ?"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4",
+      "name": "Audit Copilot API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://audit-copilot-951530503557.europe-west9.run.app/analyze",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formData",
+              "name": "question",
+              "value": "={{ $json.question }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "5",
+      "name": "Résumer les constats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Keep only findings with evidence; stop the workflow when the ledger is clean.\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst res = $input.first().json;\nconst findings = (res.report?.findings || []).filter(f => (f.entries || []).length > 0);\nif (findings.length === 0) return [];\nconst lines = findings.map(f => {\n  const shown = f.entries.slice(0, 5).join(', ');\n  const more = f.entries.length > 5 ? '…' : '';\n  return `• <b>${esc(f.title)}</b> [${esc(f.risk)}] : ${f.entries.length} écriture(s) ${shown}${more}`;\n});\nconst message = [\n  '<b>Audit Copilot : points à revoir</b>',\n  esc(res.report.answer),\n  '',\n  ...lines,\n  '',\n  `<i>run ${esc(res.run_id)} · ${Number(res.latency_s).toFixed(1)} s · ${res.prompt_tokens + res.completion_tokens} tokens</i>`,\n].join('\\n');\nreturn [{ json: { message, findings: findings.length } }];"
+      }
+    },
+    {
+      "id": "6",
+      "name": "Alerte Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "chatId": "REPLACE_WITH_YOUR_CHAT_ID",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Lancer à la main": {
+      "main": [
+        [
+          {
+            "node": "Question d'audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chaque lundi 8h": {
+      "main": [
+        [
+          {
+            "node": "Question d'audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question d'audit": {
+      "main": [
+        [
+          {
+            "node": "Audit Copilot API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Copilot API": {
+      "main": [
+        [
+          {
+            "node": "Résumer les constats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Résumer les constats": {
+      "main": [
+        [
+          {
+            "node": "Alerte Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
