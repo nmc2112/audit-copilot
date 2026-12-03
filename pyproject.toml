@@ -16,7 +16,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "pandas-stubs", "types-PyYAML"]
+mcp = ["mcp>=1.9,<2"]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "pandas-stubs", "types-PyYAML", "mcp>=1.9,<2"]
+
+[project.scripts]
+audit-copilot-mcp = "audit_copilot.mcp_server:main"
 
 [build-system]
 requires = ["setuptools>=69"]

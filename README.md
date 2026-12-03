@@ -107,6 +107,34 @@ docker build -t audit-copilot .
 docker run -p 8080:8080 audit-copilot
 ```
 
+## Use the tools from Claude Desktop (MCP server)
+
+The audit tools are also published as an [MCP](https://modelcontextprotocol.io) server, so any MCP client
+(Claude Desktop, Claude Code, Cursor) can call them. The client's own LLM plays the agent; the server only
+runs the deterministic tests, with the same Pydantic argument validation and capped results as the
+LangGraph agent. Nothing is reimplemented: `mcp_server.py` wraps `tools.ALL_TOOLS`.
+
+```bash
+pip install -e ".[mcp]"
+audit-copilot-mcp            # stdio server; 11 audit tools + load_ledger
+```
+
+Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "audit-copilot": {
+      "command": "/absolute/path/to/audit-copilot/.venv/bin/audit-copilot-mcp",
+      "env": { "AUDIT_COPILOT_HOME": "/absolute/path/to/audit-copilot" }
+    }
+  }
+}
+```
+
+Then ask, for example: *"Load /path/to/my_fec.txt and check entries booked in the last 3 days before year end."*
+Set `AUDIT_COPILOT_LEDGER` to start on your own ledger instead of the bundled sample.
+
 ## Evaluation
 
 ```bash
