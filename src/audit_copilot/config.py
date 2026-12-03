@@ -48,6 +48,7 @@ class AgentConfig(BaseModel):
     max_iterations: int = 6
     max_items_per_tool: int = 20
     report_max_attempts: int = 3
+    attach_entries_from_tools: bool = False  # code copies cited entries from tool results (LLM writes the narrative)
 
 
 class ToolsConfig(BaseModel):

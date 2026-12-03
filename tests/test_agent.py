@@ -32,6 +32,7 @@ def test_happy_path(ledger_and_truth, settings):
 
 
 def test_hallucinated_entry_is_rejected_then_fixed(ledger_and_truth, settings):
+    settings.agent.attach_entries_from_tools = False  # test the grounding check on model-written entries
     ledger, truth = ledger_and_truth
     llm = FakeLLM([call("weekend_entries"), DONE,
                    report(["999999"]), report(truth["weekend_entries"])])
@@ -78,3 +79,18 @@ def test_iteration_cap(ledger_and_truth, settings):
     result = AuditAgent(ledger, settings, FakeLLM(script)).run("Loop forever")
     assert result.iterations == max_it + 1
     assert len([t for t in result.trace if t["node"] == "tool"]) == max_it
+
+
+def test_attach_entries_copies_evidence_from_tools_and_fills_gaps():
+    from audit_copilot.agent import AuditReport, Finding, attach_entries
+    from audit_copilot.tools import ToolResult
+
+    results = [ToolResult(tool="weekend_entries", flagged_count=2, flagged_entries=["000001", "000002"], summary="2"),
+               ToolResult(tool="round_amounts", flagged_count=1, flagged_entries=["000009"], summary="1"),
+               ToolResult(tool="duplicate_entries", flagged_count=0, summary="0")]
+    report = AuditReport(answer="a", findings=[
+        Finding(title="w", risk="low", tool="weekend_entries", entries=["999999"], explanation="e"),
+        Finding(title="d", risk="low", tool="duplicate_entries", entries=[], explanation="nothing")])
+    out = attach_entries(report, results)
+    by_tool = {f.tool: f.entries for f in out.findings}
+    assert by_tool == {"weekend_entries": ["000001", "000002"], "round_amounts": ["000009"]}

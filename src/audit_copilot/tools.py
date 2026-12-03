@@ -50,7 +50,8 @@ class LateValidationArgs(BaseModel):
 class PeriodEndArgs(BaseModel):
     days: int = Field(5, ge=1, le=60, description="Number of days before the fiscal year end to examine")
     fiscal_year_end: str = Field("12-31", pattern=r"^\d{2}-\d{2}$", description="Fiscal year end as MM-DD")
-    manual_only: bool = Field(True, description="Only manual journals (OD); false = all journals")
+    manual_only: bool = Field(True, description="True: only the manual journal (OD). "
+                                                "Set false when the auditor asks for all journals")
 
 
 class SuspenseArgs(BaseModel):

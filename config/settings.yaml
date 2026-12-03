@@ -1,5 +1,5 @@
 # Versioned configuration: behaviour changes here, not in code.
-prompt_version: v1
+prompt_version: v2
 
 llm:
   primary:
@@ -10,7 +10,7 @@ llm:
     base_url: https://api.mistral.ai/v1
     model: mistral-small-latest
     api_key_env: MISTRAL_API_KEY             # fallback is disabled if this variable is not set
-  timeout_s: 120
+  timeout_s: 300            # a 7B model on a laptop CPU can take minutes on a full audit
   max_retries: 3
   backoff_s: 1.0
   temperature: 0.0
@@ -19,6 +19,7 @@ agent:
   max_iterations: 6          # tool-calling rounds before the agent must answer
   max_items_per_tool: 20     # cap on entries returned to the LLM (token control)
   report_max_attempts: 3     # retries when the final report fails schema validation
+  attach_entries_from_tools: true  # evidence copied from tool results by code, not by the LLM
 
 tools:                       # feature flags: remove a tool to disable it
   enabled:

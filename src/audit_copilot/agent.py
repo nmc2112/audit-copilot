@@ -42,6 +42,26 @@ class AuditReport(BaseModel):
     limitations: str = ""
 
 
+def attach_entries(report: AuditReport, results: list[ToolResult]) -> AuditReport:
+    """Cite evidence by construction: entries come from the tool results, never from the model.
+
+    The LLM writes titles, risk levels and explanations; code attaches the exact EcritureNum
+    values, drops findings for tools that flagged nothing and adds a finding for any tool
+    whose flagged entries the model forgot to report.
+    """
+    flagged = {r.tool: r for r in results if r.flagged_count}
+    findings = []
+    for f in report.findings:
+        if f.tool in flagged:
+            findings.append(f.model_copy(update={"entries": flagged[f.tool].flagged_entries}))
+    covered = {f.tool for f in findings}
+    for tool, r in flagged.items():
+        if tool not in covered:
+            findings.append(Finding(title=r.summary, risk="medium", tool=tool,
+                                    entries=r.flagged_entries, explanation=r.summary))
+    return report.model_copy(update={"findings": findings})
+
+
 class AgentResult(BaseModel):
     question: str
     report: AuditReport
@@ -170,6 +190,8 @@ class AuditAgent:
                 break
             try:
                 report = AuditReport.model_validate_json(resp.content)
+                if self.settings.agent.attach_entries_from_tools:
+                    report = attach_entries(report, results)
                 check_grounding(report, results)
                 self._log(state, "report", resp, attempt=attempt, valid=True)
                 state["report"], state["report_source"] = report.model_dump(), "llm"

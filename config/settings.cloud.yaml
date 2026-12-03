@@ -1,5 +1,5 @@
 # Configuration used on Cloud Run: hosted model through an OpenAI-compatible API.
-prompt_version: v1
+prompt_version: v2
 
 llm:
   primary:
@@ -19,6 +19,7 @@ agent:
   max_iterations: 6
   max_items_per_tool: 20
   report_max_attempts: 3
+  attach_entries_from_tools: true
 
 tools:
   enabled:
